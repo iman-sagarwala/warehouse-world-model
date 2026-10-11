@@ -53,7 +53,13 @@ SEQDEPTH = os.environ.get("SEQDEPTH")
 # alone. See scripts/baselines_mapd.py.
 from baselines_mapd import ARMS as BASELINES
 from baselines_atc import ARMS as _ATC
+from baselines_value import ARMS as _VAL
 BASELINES = dict(BASELINES, **_ATC)   # ATC dispatching: the weighted-tardiness rule family
+# VALUE/DEADLINE LADDER (2026-10-11). edd / greedyv / feas / valp / rushf: five rules that differ
+# from each other in one idea apiece, so the value term, the deadline term and the makeable/doomed
+# tier can be attributed separately. `greedyv` is the solely-value-based arm the study lacked.
+# All five subclass FIFOController and override `_task_order` only. See scripts/baselines_value.py.
+BASELINES = dict(BASELINES, **_VAL)
 
 # MARL (2026-10-09). The learned dispatcher as a benchmark arm, so it runs the same grid as every
 # other arm instead of only wave/clean. It was trained on seeds 1-96 (marl_dispatch.TRAIN_SEEDS),

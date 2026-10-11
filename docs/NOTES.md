@@ -8183,3 +8183,37 @@ with referee_saves = 0 must reproduce the pre-guard run exactly -- a built-in ch
 
 PROCESS NOTE: TaskStop killed the task wrapper but not the queue's bash loop, and each subsequent kill
 of its Python workers just advanced the queue a step. Kill the shell (ps -ef | grep script) first.
+
+## 2026-10-11 -- value/deadline ladder + turn-aware MAPF
+
+Two experiments, full detail in results/LADDER_AND_TURNS.md.
+
+LADDER (2,880 runs; scripts/baselines_value.py, scripts/run_value_ladder.sh). Five rules on FIFO's
+execution layer differing only in `_task_order`: edd (deadline only), greedyv (value only,
+deadline-blind), feas (shed+deadline), valp (shed+value), rushf (rush's ordering).
+  * value is the signal; edd is the WEAKEST arm and loses to fifo on both stream cells
+  * given value, the makeable/doomed TIER costs 4.8-11.0%, significant in all four conditions
+  * rush's late-decay term is null to -2.5%
+  * rush's measured benefit is mostly its PICKER DISPATCH (+3.9% to +14.0%), never separated before
+  * greedyv -- one line, deadline-blind -- beats rush's ordering in all four conditions and is the
+    third-strongest published rule overall
+  * ATC remains the tightest published bar, so the paper's margin claim survives: +5.6/+5.1/+10.4/
+    +17.7% against the better ATC variant per cell. Paper's "5.1-19.2%" is min/max over all eight
+    (arm x cell) margins; thinnest-per-cell is 5.1-17.7%.
+
+TURNS (scripts/exp_mapf_ownmap.py TURNS=1). The 2026-10-10 ownmap run was turn-free, which flatters
+PIBT because its whole mechanism is lateral displacement. Re-run under the env's cost model (a step
+advances one cell IN THE FACING DIRECTION or completes a 90-degree turn; turn-aware lower bounds):
+  * THE RESULT FLIPS. At the 6.14% operating density: snapshot 72%->96%, pibt 100%->4%
+  * a blocker facing the wrong way cannot vacate on a turning tick, so priority inheritance breaks;
+    one-cell lanes with dead-end rendezvous cells make that constant
+  * pibt stays efficient where it solves (1.03x the turn-aware bound at 1.8%) but deadlocks elsewhere
+  * snapshot IMPROVES with turns and its stopped-mover count falls (10059->7888 at 17.5%)
+  * both cost models must be reported; the env has turns, so the shipped scheme is right for THIS
+    world, and the general claim is that PIBT needs cheap lateral displacement
+  * turn-free numbers reproduce exactly (regression check), so the two runs are comparable
+
+Fixed while building: make_instance drew headings from the instance rng (perturbed every instance);
+headings now come from a separate stream. And the `c == pos[i]` test had been placed before the
+`c in reserved` test in pibt decide(), which made a blocker abandon its remaining options and
+report failure -- defeating inheritance. Caught by the turn-free regression.
