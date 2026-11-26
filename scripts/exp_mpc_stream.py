@@ -35,7 +35,7 @@ def one(job):
     from wwm_sim.demand import DemandModel
     import importlib.util
     spec = importlib.util.spec_from_file_location("m3b", os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "m3_battery.py"))
+        os.path.dirname(os.path.abspath(__file__)), "..", "wwm_sim", "planner", "m3_battery.py"))
     m3b = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m3b)
     os.environ["M3SPC"] = "1500"

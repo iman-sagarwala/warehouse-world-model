@@ -23,8 +23,6 @@ results/*
 !results/champion_architecture.png
 !results/diag_realism_pass.png
 !results/agv_decision_diagram.png
-!results/wwm_sandbox_template.html
-!results/sim_data.json
 !results/mpc_campaign.csv
 !results/mpc_replay.csv
 !results/horizon_ordinary.json
@@ -33,10 +31,12 @@ results/*
 !results/.gitkeep
 
 # Everything else under results/ is a scratch log or a regenerable build product:
-#   wwm_sandbox.html  6 MB   -> scripts/run_race.py
-#   races.json        4 MB   -> scripts/run_race.py
 #   *.gif            40 MB   -> base64 copies live in the sandbox template
 #   _*.log, *.out           -> per-experiment scratch, superseded by docs/NOTES.md
+
+# --- sandbox: source is template.html + sim_data.json; these two are regenerable ---
+sandbox/sandbox.html
+sandbox/races.json
 
 # --- editor / OS -------------------------------------------------------------
 .DS_Store

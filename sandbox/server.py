@@ -1,6 +1,6 @@
 """Local sandbox app: serves the viewer AND runs fixed-vs-MPC races on demand.
 
-  python scripts/race_server.py     (or double-click run_race.bat)
+  python sandbox/server.py     (or double-click sandbox/launch.bat)
 
 Endpoints (same-origin for the served page):
   /                      the sandbox (rebuilt from template + latest data on every load)
@@ -19,32 +19,39 @@ import urllib.parse
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
-
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))           # sandbox/
+ROOT = os.path.dirname(HERE)                                # repo root
+sys.path.insert(0, ROOT)
+os.chdir(ROOT)              # controllers resolve results/... and sandbox/... relative to the root
 PORT = 8734
 JOBS = {}
 RUNNING = {}          # config -> job id, so double-fired requests join the same run
 
 
-def build_html():
-    tpl = io.open(os.path.join(ROOT, "results", "wwm_sandbox_template.html"), encoding="utf-8").read()
-    data = io.open(os.path.join(ROOT, "results", "sim_data.json"), encoding="utf-8").read()
-    rp = os.path.join(ROOT, "results", "races.json")
+def build_html(write=False):
+    """The ONE sandbox build: template.html + sim_data.json + races.json -> a single page.
+    write=True also saves it to sandbox/sandbox.html (gitignored) and returns that path."""
+    tpl = io.open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
+    data = io.open(os.path.join(HERE, "sim_data.json"), encoding="utf-8").read()
+    rp = os.path.join(HERE, "races.json")
     races = io.open(rp, encoding="utf-8").read() if os.path.exists(rp) else "{}"
-    return tpl.replace("__DATA__", data).replace("__RACES__", races)
+    page = tpl.replace("__DATA__", data).replace("__RACES__", races)
+    if not write:
+        return page
+    out = os.path.join(HERE, "sandbox.html")
+    io.open(out, "w", encoding="utf-8").write(page)
+    return out
 
 
 def run_job(job, config, seed, fast, stress=False, stream=False):
     try:
         import multiprocessing as mp
-        import record_race
+        from wwm_sim.planner import record_race
         if fast:
             record_race.STEPS = 120          # plumbing smoke only
         with mp.Pool(2) as pool:
             res = pool.map(record_race.one, [(config, seed, "fixed", stress, stream), (config, seed, "mpc", stress, stream)])
-        rp = os.path.join(ROOT, "results", "races.json")
+        rp = os.path.join(HERE, "races.json")
         races = json.load(open(rp)) if os.path.exists(rp) else {}
         key = "%s@%d%s%s" % (config, seed, "s" if stress else "", "L" if stream else "")
         for cfg, sd, arm, arm_data, meta in res:
@@ -80,18 +87,10 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-        elif u.path == "/world":
-            wp = os.path.join(ROOT, "results", "wwm_world_template.html")
-            body = io.open(wp, encoding="utf-8").read().encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
         elif u.path == "/ping":
             self._json({"ok": True})
         elif u.path == "/races.json":
-            rp = os.path.join(ROOT, "results", "races.json")
+            rp = os.path.join(HERE, "races.json")
             races = json.load(open(rp)) if os.path.exists(rp) else {}
             self._json(races)
         elif u.path == "/run":

@@ -6,7 +6,7 @@ while the champion does not, costing FIFO 39 value on stream and inflating our m
 62.6% -> 80.7%.
 
 That conclusion rests on FIFO having no bay-exclusion notion. But the BASE controller in
-scripts/sim_dashboard.py -- which FIFOController inherits -- already filters `env._charger_bays`
+wwm_sim/planner/sim_dashboard.py -- which FIFOController inherits -- already filters `env._charger_bays`
 out of its empty-slot search. Whether that guard predates the 2026-09-06 measurement cannot be
 settled from git (the repo was squashed at the open-source release on the same day), so this
 script settles it by measurement instead.

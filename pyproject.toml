@@ -13,4 +13,4 @@ requires-python = ">=3.9"
 # our rulebook (battery, deadlines, disturbances, partial observability). The
 # vendored tarware package is left untouched as the FIFO throughput baseline.
 [tool.setuptools]
-packages = ["wwm_sim", "wwm_sim.spaces", "wwm_sim.utils"]
+packages = ["wwm_sim", "wwm_sim.spaces", "wwm_sim.utils", "wwm_sim.planner"]

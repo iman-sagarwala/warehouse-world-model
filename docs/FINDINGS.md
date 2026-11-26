@@ -254,7 +254,7 @@ Picker battery kept SIMPLE: flat `pick_penalty` per pick (no per-item/weight
 scaling) — deliberate.
 
 ### Priority (deadline) assignment WORKS ✅
-`scripts/sim_priority.py` (PriorityController: assign nearest free AGV in deadline
+`wwm_sim/planner/sim_priority.py` (PriorityController: assign nearest free AGV in deadline
 order). Verified vs FIFO on seed 0 with scrambled deadlines: PRIORITY delivers
 first (shelf,deadline) = (10,140)(47,149)(1,147)(11,177)(20,170)(21,207) — low
 deadlines first; FIFO = (15,325)(42,304)(18,436)(8,406)(11,177)(22,244) — ignores

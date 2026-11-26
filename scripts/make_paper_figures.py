@@ -834,7 +834,7 @@ def fig_features():
     the table can stay in the appendix as reference for units, or be dropped.
 
     Groups and membership are read off FEATS in scripts/marl_dispatch.py and the assembler in
-    scripts/sim_priority.py; the figure is laid out from that list, so it cannot drift from it.
+    wwm_sim/planner/sim_priority.py; the figure is laid out from that list, so it cannot drift from it.
     """
     from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
@@ -925,7 +925,7 @@ def fig_table2():
     is the table's whole content.
 
     Rows are generated from the same list the code uses, so the image cannot drift from the
-    feature set: FEATS in scripts/marl_dispatch.py, assembled in scripts/sim_priority.py.
+    feature set: FEATS in scripts/marl_dispatch.py, assembled in wwm_sim/planner/sim_priority.py.
     """
     from matplotlib.patches import Rectangle
 
@@ -1320,8 +1320,8 @@ def fig_arms():
     """The five arms, as a table image, with what is held constant across them.
 
     Descriptions are read off the implementations rather than from memory: FIFOController and its
-    `_task_order` in scripts/sim_dashboard.py, RushValueController in scripts/sim_priority.py, the
-    champion stack in scripts/congestion_policies.py, the tuner in scripts/m3_mpc.py, and the
+    `_task_order` in wwm_sim/planner/sim_dashboard.py, RushValueController in wwm_sim/planner/sim_priority.py, the
+    champion stack in wwm_sim/planner/congestion_policies.py, the tuner in wwm_sim/planner/m3_mpc.py, and the
     learner in scripts/marl_dispatch.py.
     """
     import textwrap
@@ -1332,23 +1332,23 @@ def fig_arms():
          "The simulator's own vendored dispatcher, unmodified. Task-centric: it walks the request "
          "queue in arrival order and hands each task to whichever free robot has the shortest path "
          "to it. Deadlines and values are not consulted at any point.",
-         "scripts/sim_dashboard.py"),
+         "wwm_sim/planner/sim_dashboard.py"),
         ("rush", "baseline", INK2,
          "A value-priority heuristic with lateness-decay ordering. Makeable tasks come first by "
          "value, deadline breaking ties, so on-time work is never displaced; already-doomed tasks "
          "are then reordered by value decayed per step overdue, so a barely-late valuable task is "
          "rushed and a hopeless one is skipped. No rollout.",
-         "scripts/sim_priority.py"),
+         "wwm_sim/planner/sim_priority.py"),
         ("champ", "ours", C3,
          "The full rule stack — the seven-step funnel including the stage-6 rollout — with "
          "the self-tuner ablated. Its nine knobs are held at the constants chosen for the dense "
          "8-AGV map, so it cannot adapt them within an episode.",
-         "scripts/congestion_policies.py"),
+         "wwm_sim/planner/congestion_policies.py"),
         ("mpc", "shipped", C4,
          "The shipped system: the same rule stack with the self-tuner active, re-choosing its own "
          "knobs every 50 steps by forward simulation. Every headline number in this paper is "
          "measured on this arm.",
-         "scripts/m3_mpc.py"),
+         "wwm_sim/planner/m3_mpc.py"),
         ("marl", "learned", C1,
          "A policy-gradient dispatcher, MLP(24→64→64→1), trained by REINFORCE over 960 "
          "episodes on seeds 1–96 and evaluated greedily on 97–144. It scores the identical "
@@ -1425,7 +1425,7 @@ def fig_cliff():
     the estimate could move them, and only the middle one is in play.
 
     The error half-width is the rollout's own measured per-task estimate error (+/-14 steps,
-    scripts/congestion_policies.py), so the shaded band is this planner's, not an illustration.
+    wwm_sim/planner/congestion_policies.py), so the shaded band is this planner's, not an illustration.
     """
     from matplotlib.patches import Rectangle, FancyArrowPatch
 

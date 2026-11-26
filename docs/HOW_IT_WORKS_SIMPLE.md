@@ -105,7 +105,7 @@ The heart of the old champion. Every task goes in one of two buckets:
 This one split — don't chase the impossible, don't ignore the valuable — is the biggest
 single reason the system beats naive strategies.
 
-*Code: `scripts/sim_priority.py` — `_deadline_score`, the tier logic.*
+*Code: `wwm_sim/planner/sim_priority.py` — `_deadline_score`, the tier logic.*
 
 ### 4e. The urgency bonus (urg8)
 
@@ -116,14 +116,14 @@ during the last ~40 steps of slack). Capped so a tiny prize can never jump a big
 only applies to *makeable* tasks, so it can't cause deadline-chasing of hopeless ones.
 Confirmed worth about **+0.9%**.
 
-*Code: `scripts/congestion_policies.py` — `PartACongestionUrgencyController`.*
+*Code: `wwm_sim/planner/congestion_policies.py` — `PartACongestionUrgencyController`.*
 
 ### 4f. The sync-up term
 
 A carrier and a helper must meet at the shelf. If one would stand around waiting for the
 other, the score is docked a little. Keeps the two fleets arriving together.
 
-*Code: `scripts/sim_priority.py` — the `W_SYNC` terms; `wwm_sim/rollout.py` — `partner_eta`.*
+*Code: `wwm_sim/planner/sim_priority.py` — the `W_SYNC` terms; `wwm_sim/rollout.py` — `partner_eta`.*
 
 ### 4g. The traffic map (the congestion forecast)
 
@@ -136,14 +136,14 @@ does too. Worth a small amount (~2%), mostly by preventing rare traffic-jam melt
 feeding it the literally correct answers — showed it's worth nothing: other robots re-plan
 around you anyway, so guessing their future is redundant. The code remains but does no work.)
 
-*Code: `scripts/congestion_policies.py` — `PartACongestionController._pre_dispatch`.*
+*Code: `wwm_sim/planner/congestion_policies.py` — `PartACongestionController._pre_dispatch`.*
 
 ### 4h. Sticking to the road (adherence) and dock choice
 
 Once a route is chosen the robot prefers to stay on it (off-route squares cost extra), but a
 sudden blockage releases it to detour freely. The delivery dock is chosen by path length.
 
-*Code: `wwm_sim/warehouse.py` — `find_path` extras; `scripts/sim_dashboard.py` — dock pick.*
+*Code: `wwm_sim/warehouse.py` — `find_path` extras; `wwm_sim/planner/sim_dashboard.py` — dock pick.*
 
 ---
 
@@ -188,7 +188,7 @@ day. What makes it *accurate enough* took real work:
 Confirmed total for the whole stack: **+3.3% over the old champion** on fresh test days, with
 only ~1.5% of measurable headroom left above it.
 
-*Code: `scripts/congestion_policies.py` — `PartACongestionSeqController` (`_sim_core` is the
+*Code: `wwm_sim/planner/congestion_policies.py` — `PartACongestionSeqController` (`_sim_core` is the
 imagined day; `_sim_bank` the cashier; `_sim_delay_bias` the clock), `_SqWide` = the deployed
 version.*
 

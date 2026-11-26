@@ -22,10 +22,24 @@ discipline: hand a candidate predictor the true future *before* building it. Six
 null or negative. **Ten mechanisms shipped; twenty-two were measured and cut** against a bar fixed in
 advance — see [`docs/ABLATION.md`](docs/ABLATION.md).
 
-- **Paper draft:** [`docs/PAPER_DRAFT.md`](docs/PAPER_DRAFT.md)
-- **Interactive sandbox:** explore the floor, race two controllers, and read every measured number
-  (built by `scripts/run_race.py`; see *Sandbox* below)
-- **Running log:** [`docs/NOTES.md`](docs/NOTES.md) — every experiment, including the ones that failed
+## Two links
+
+| | where | what it is |
+|---|---|---|
+| **Source code** | [`wwm_sim/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/wwm_sim) | the simulator (`wwm_sim/*.py`) and the planner that runs on it (`wwm_sim/planner/`) — everything reusable lives here |
+| **Sandbox** | [`sandbox/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/sandbox) | the one interactive page: explore the floor, race two controllers live, read every measured number |
+
+Test both in under a minute after *Install*:
+
+```sh
+.venv/Scripts/python.exe scripts/run_tarware.py --episodes 1      # the simulator, one day, headless
+.venv/Scripts/python.exe sandbox/server.py                         # the sandbox at http://127.0.0.1:8734/
+```
+
+(On Windows you can also double-click `sandbox/launch.bat`.)
+
+Also: the paper draft [`docs/PAPER_DRAFT.md`](docs/PAPER_DRAFT.md), and the running log
+[`docs/NOTES.md`](docs/NOTES.md) — every experiment, including the ones that failed.
 
 ---
 
@@ -85,22 +99,21 @@ validate in the deployment regime — are listed at the end of `docs/TODO.md`.
 
 ## Sandbox
 
-```sh
-.venv/Scripts/python.exe scripts/race_server.py     # serves the sandbox at :8734 and runs races on demand
-.venv/Scripts/python.exe scripts/run_race.py        # one fresh race, then rebuild + open the viewer
-```
+Everything for the sandbox is in [`sandbox/`](sandbox/) — see [`sandbox/README.md`](sandbox/README.md).
 
-`results/wwm_sandbox_template.html` is the source; the build substitutes `sim_data.json` and
-`races.json` into it. Both the built page and the race library are gitignored as regenerable.
+```sh
+.venv/Scripts/python.exe sandbox/server.py      # serves the sandbox at :8734 and runs races on demand
+.venv/Scripts/python.exe sandbox/run_race.py    # one fresh race, then rebuild + open the page
+```
 
 ## Repository layout
 
 | path | what |
 |---|---|
-| `wwm_sim/` | our simulator: warehouse, battery, deadlines, values, demand, disturbances, rumour map |
-| `scripts/congestion_policies.py` | the controllers, including the champion stack |
-| `scripts/m3_mpc.py` | the model-predictive self-tuner (UCB1 over seven knobs) |
-| `scripts/exp_*.py` | one experiment each; the evidence behind every number in the paper |
+| `wwm_sim/` | **source**: our simulator — warehouse, battery, deadlines, values, demand, disturbances, rumour map |
+| `wwm_sim/planner/` | **source**: the controllers (`congestion_policies.py`, incl. the champion stack), the dispatch funnel (`sim_priority.py`), the FIFO baseline wrapper (`sim_dashboard.py`), the self-tuner (`m3_mpc.py`, `m3_battery.py`) and the race recorder (`record_race.py`) |
+| `sandbox/` | **the sandbox**: `template.html` + `sim_data.json` → one page; `server.py` serves it and runs races |
+| `scripts/exp_*.py` | one experiment each; the evidence behind every number in the paper. `scripts/<planner module>.py` are one-line aliases kept so every experiment runs unchanged |
 | `scripts/make_paper_figures.py` | regenerates the paper's figure set from current data |
 | `docs/PAPER_DRAFT.md` | the paper |
 | `docs/ABLATION.md` | the pre-registered keep/cut ledger |
@@ -108,6 +121,7 @@ validate in the deployment regime — are listed at the end of `docs/TODO.md`.
 | `docs/ROADMAP.md`, `docs/TODO.md` | milestones with their done-when conditions |
 | `data/mapf/` | MovingAI benchmark maps and scenarios |
 | `data/instacart/` | hour-of-day × department shares, for the demand-drift calibration |
+| `docs/planning/` | the original project plan and Part A–D specs (.docx) |
 
 ## Known open items
 

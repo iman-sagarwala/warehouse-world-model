@@ -218,7 +218,7 @@ Suggested next steps (rough priority):
 - [x] TA-RWARE installed editable as the simulator substrate
 - [x] `scripts/run_tarware.py` — run env with FIFO / random, report metrics
 - [x] `--render` + `--fps` throttle for the single-env renderer
-- [x] `scripts/sim_dashboard.py` — side-by-side FIFO vs random dashboard
+- [x] `wwm_sim/planner/sim_dashboard.py` — side-by-side FIFO vs random dashboard
       (legend, live per-AGV task list, running stats table)
 - [x] Project README + progress notes (`docs/NOTES.md`) + this checklist
 
@@ -325,7 +325,7 @@ Suggested next steps (rough priority):
       Partial-obs sensing feeds the Beta rumor map above.
 
 ### Toward Part A — priority (deadline) task assignment (our strategy, started)
-- [~] **Priority assignment** — `PriorityController` (in `scripts/sim_priority.py`):
+- [~] **Priority assignment** — `PriorityController` (in `wwm_sim/planner/sim_priority.py`):
       tasks assigned to nearest free AGV in DEADLINE order (soonest first), re-sorted
       every step so new urgent tasks jump ahead. Non-preemptive (free robots grab
       the most-urgent task; in-progress robots keep theirs). Single-sim dashboard
@@ -481,7 +481,7 @@ Suggested next steps (rough priority):
 ## Back-pocket ideas (stowed; specifics TBD)
 
 - [x] **Congestion FORECAST map — BUILT + CURRENT CHAMPION** (un-demoted 2026-07-15;
-      `scripts/congestion_policies.py::PartACongestionController`). A per-cell traffic grid built
+      `wwm_sim/planner/congestion_policies.py::PartACongestionController`). A per-cell traffic grid built
       each step by rolling FUTURES forward (a lightweight world model): (1) busy robots' remaining
       paths, (2) about-to-finish robots' PREDICTED next task+route (same cheap-screen rule) = the
       future-aware part, (3) prioritized stamping (robots assigned one-at-a-time, each dodging those
