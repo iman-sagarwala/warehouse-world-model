@@ -19,6 +19,7 @@ results/*
 !results/m5_belief_curves.png
 !results/m5_bench.csv
 !results/m5_bench_disturb.csv
+!results/m5_bench_disturb_janitor.csv
 !results/m5_safety.csv
 !results/champion_architecture.png
 !results/diag_realism_pass.png

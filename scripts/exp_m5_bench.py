@@ -27,6 +27,7 @@ ARMS = os.environ.get("ARMS", "fifo,rush,champ,mpc").split(",")
 REGIMES = os.environ.get("REGIMES", "wave,stream").split(",")
 CONFIG = os.environ.get("CONFIG", "large-8-6")
 DISTURB = os.environ.get("DISTURB") == "1"      # spills on: the roadmap's head-to-head condition
+JANITOR = os.environ.get("JANITOR") == "1"      # with DISTURB: a human cleaner mops spills (off = timed expiry)
 # BAY FLOOR (2026-09-20). `legacy` = the floor every published number was measured on: setup_bays
 # strips the pods from the charger bays and _recalc_grid puts them straight back, so the
 # 2026-08-14 "charger cells have no shelf" rule is cosmetic. `retired` honours the strip via
@@ -132,6 +133,10 @@ def one(job):
         env.rumor_map = BetaRumorMap(env.grid_size)
         env.b_hard = 0.5
         env.los_sensing = True
+        if JANITOR:
+            # the shipped earned-amnesty cleaner (M2 coda): a human janitor summoned by sightings
+            # mops each spill, instead of spills expiring on their own after disturb_dur steps.
+            env.janitor = True
 
     if arm in ("fifo", "rush") or arm in BASELINES:
         # baselines run on the SAME world; swap the decision layer only
