@@ -179,21 +179,25 @@ def one(job, watch=None):
         if stream:
             dm.step(env, t)
         if arm == "mpc" and t > 0 and t % 50 == 0:
-            base = M.rollout_score(env, ctrl, cur, t, 100)
+            parts = {} if watch is not None else None      # setting -> what made up its score
+            def imagine(s):
+                return M.rollout_score(env, ctrl, s, t, 100,
+                                       None if parts is None else parts.setdefault(s, {}))
+            base = imagine(cur)
             best_s, best = base, cur
             trials = []
             for mv in M.ucb_pick(stats):
                 s_ = M.apply_move(cur, mv)
                 if s_ == cur:
                     continue
-                sc = M.rollout_score(env, ctrl, s_, t, 100)
+                sc = imagine(s_)
                 trials.append((s_, sc))
                 n_, mean = stats[mv]
                 stats[mv] = [n_ + 1, mean + (sc - base - mean) / (n_ + 1)]
                 if sc > best_s:
                     best_s, best = sc, s_
             if watch is not None:
-                watch.tuned(t, cur, base, trials, best, best_s)
+                watch.tuned(t, cur, base, trials, best, parts)
             if best != cur:
                 cur = best
                 M.apply_setting(ctrl, cur)

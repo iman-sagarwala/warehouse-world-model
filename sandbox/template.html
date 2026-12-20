@@ -93,6 +93,10 @@ ul.feed li.quiet{border-left-color:var(--line);color:var(--ink-soft)}
 #guideView{max-width:76ch;margin:0 auto}
 #guideView h3{font-size:1.05rem;margin:26px 0 8px}
 #guideView p{margin:0 0 12px;line-height:1.65}
+table.prose td:not(.mono){font-family:inherit;vertical-align:top}
+table.prose td.mono{vertical-align:top}
+table.prose td,table.prose th{padding-right:14px}
+nav.tabs{flex-wrap:wrap}
 figure{margin:18px 0;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 figure svg{display:block;max-width:100%;height:auto;margin:0 auto}
 figcaption{font-size:.8rem;color:var(--ink-soft);margin-top:10px;line-height:1.5;text-align:center}
@@ -131,7 +135,7 @@ button.term:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <h1>wwm_sim Sandbox</h1>
   <p>Slide the fleet and floor. The layout, charging bays, and the constants the robots
   learned for that world update live — data straight from the MPC campaign.
-  <span class="mono" style="opacity:.55;font-size:.72rem">build r50</span></p>
+  <span class="mono" style="opacity:.55;font-size:.72rem">build r51</span></p>
   <p id="errLine" class="mono" style="color:var(--bad);display:none"></p>
 </header>
 <nav class="tabs">
@@ -960,15 +964,12 @@ actually matters inside one run. A robot that hits empty away from a bay is
 this must never happen.</p>
 
 <h3>Standard vs the self-tuning controller</h3>
-<p>Both controllers use the same brain for choosing tasks. The difference is three charging habits:
-the battery <button class="term" data-g="threshold">threshold<sup>11</sup></button>, the
-<button class="term" data-g="pessimism">pessimism<sup>12</sup></button> safety margin, and the
-<button class="term" data-g="cap">charge cap<sup>13</sup></button>. The standard controller keeps
-those numbers fixed all day. The self-tuning controller
-(<button class="term" data-g="mpc">MPC<sup>15</sup></button>) pauses every 50 steps, makes a
+<p>Both controllers use the same brain for choosing tasks. The difference is nine settings, such as when
+to charge and how strongly to favor quick jobs. The standard controller keeps them fixed all day. The
+self-tuning controller (<button class="term" data-g="mpc">MPC<sup>15</sup></button>) pauses every 50 steps, makes a
 <button class="term" data-g="fork">copy of the whole warehouse<sup>14</sup></button> in memory, plays
 100 steps of the future in that copy under a few different settings, and keeps whichever setting
-ended with the best score.</p>
+ended with the best score. Each setting is explained below the picture.</p>
 
 <figure>
 <svg viewBox="0 0 720 320" role="img" aria-label="The self-tuning loop: the real day pauses every 50 steps; three candidate settings are each simulated 100 steps ahead in a copy; the best-scoring setting is applied to the real warehouse.">
@@ -1000,6 +1001,36 @@ ended with the best score.</p>
 in the copy, and only the winning setting comes back. If &ldquo;keep current settings&rdquo; wins
 (it usually does on calm days), nothing changes &mdash; which is why many races end in a tie.</figcaption>
 </figure>
+
+<h3 id="settingsWhy">What each setting means, and why it would change</h3>
+<p>Each setting says how much one concern matters compared with the others. The demo shows these same
+names when the self-tuning controller checks itself.</p>
+<p><b>How a change gets chosen.</b> Every 50 steps the controller copies the warehouse and plays the next
+100 steps with its current settings. It then replays them with up to three small changes, one change per copy.
+Changes it has not tried yet today go first, then the ones that have helped most so far. Each copy is scored:</p>
+<p class="mono">score = value delivered on time &minus; battery risk</p>
+<p>Battery risk is 100 points for each dead robot, 20 for each one that newly drops below 10%, and 50 or 100 as a
+robot gets too low to reach a charger safely. The highest score wins. On a tie, nothing changes. So the
+controller has no opinion that patience, say, is important: it changes a setting only because more
+orders arrived on time, or batteries were safer, in the copy that used it.</p>
+<div style="overflow-x:auto"><table class="prose">
+<tr><th>setting</th><th>what it means</th><th>starts at</th><th>why move it</th><th>times chosen</th></tr>
+<tr><td><b>Picker recharge level</b> <button class="term" data-g="threshold">threshold<sup>11</sup></button></td><td>A picker goes to charge when its battery falls below this.</td><td class="mono">40%</td><td><b>Up:</b> pickers charge early, so fewer run low in the rush. <b>Down:</b> they keep working now and charge later.</td><td class="mono">75 of 357</td></tr>
+<tr><td><b>Battery caution</b> <button class="term" data-g="pessimism">pessimism<sup>12</sup></button></td><td>How much extra energy a robot assumes a trip will cost. 1.5 means 50% more than the map distance.</td><td class="mono">1.5</td><td><b>Up:</b> robots turn back sooner and are less likely to run flat. <b>Down:</b> they accept longer jobs on the same battery.</td><td class="mono">7 of 366</td></tr>
+<tr><td><b>Reroute patience</b></td><td>When two robots are about to bump, the first one to change its route keeps the job of dodging for this many steps. The other stays on course. This stops both from swerving back and forth. It is not how long a robot waits.</td><td class="mono">20 steps</td><td><b>Up:</b> steadier paths, less swerving. <b>Down:</b> the other robot may reroute sooner, which helps if the first is boxed in.</td><td class="mono">2 of 196</td></tr>
+<tr><td><b>Spill belief cutoff</b></td><td>How sure the fleet must be that a square has a spill before it avoids it completely.</td><td class="mono">50%</td><td><b>Up:</b> fewer detours around doubtful spills. <b>Down:</b> avoids a square on weaker evidence.</td><td class="mono">2 of 195</td></tr>
+<tr><td><b>Favoring quick pickups</b></td><td>How strongly a picker prefers a job it can finish soon over one worth more.</td><td class="mono">7</td><td><b>Up:</b> pickers stay near and move less. <b>Down:</b> they travel further for valuable orders.</td><td class="mono">1 of 193</td></tr>
+<tr><td><b>Robots charging at once</b> <button class="term" data-g="cap">charge cap<sup>13</sup></button></td><td>How many robots may take planned charging trips together. Emergencies always go through.</td><td class="mono">2</td><td><b>Up:</b> batteries recover faster. <b>Down:</b> more robots stay at work.</td><td class="mono">0 of 225</td></tr>
+<tr><td><b>Look-ahead depth</b></td><td>How far ahead each option is imagined when a robot picks a job. One unit is about 75 steps.</td><td class="mono">5 (375 steps)</td><td><b>Up:</b> sees later consequences. <b>Down:</b> focuses on the near future.</td><td class="mono">0 of 192</td></tr>
+<tr><td><b>Spill memory</b></td><td>How much of an old sighting the fleet keeps each step. Higher means it fades more slowly.</td><td class="mono">0.99</td><td><b>Up:</b> keeps avoiding old spills. <b>Down:</b> assumes sooner that they were cleaned.</td><td class="mono">0 of 192</td></tr>
+<tr><td><b>Urgency weight</b></td><td>Extra points for an order close to its deadline when jobs are shortlisted. Only used when all orders are known at the start.</td><td class="mono">0</td><td><b>Up:</b> rushes orders that are nearly due. <b>Down:</b> goes by value alone.</td><td class="mono">0 of 96</td></tr>
+</table></div>
+<p class="note"><b>What it really changes.</b> Counted over 96 runs (days 1&ndash;48, both order types, spills and
+janitor). In 864 self-checks it changed something 87 times, and 75 of those were the picker recharge level.
+80 of the changes put more value on time, 7 lowered battery risk (2 did both), and 2 were ties decided by
+rounding. Most other settings made no difference to the next 100 steps. Two could not have: the look-ahead is first
+tested at step 150, when it already reaches the end of the day, and the urgency weight is not used at all when orders
+arrive live.</p>
 
 <h3>Why this is a world model (really)</h3>
 <p>A <button class="term" data-g="worldmodel">world model<sup>22</sup></button> is a model of how

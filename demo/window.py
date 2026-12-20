@@ -12,7 +12,15 @@ BG, PANEL, INK, SOFT, LINE = "#0f0e0c", "#1a1815", "#ece5d8", "#a89e8d", "#332f2
 AISLE, RACK, POD, WANT = "#232019", "#3a3328", "#8a6f4b", "#e8b04a"
 STATION, BAY, SPILL, GOOD, BAD = "#4a90bd", "#5c5320", "#b06fd0", "#7dbb76", "#e08790"
 ROBOT, PICKER, HUMAN = "#f2f2f2", "#7cc4ea", "#ff9e6b"
-SIDES = [("fifo", "Built-in dispatcher (FIFO)", "#9aa7b5"), ("mpc", "Our method", "#57c2a0")]
+SIDES = [("fifo", "Built-in dispatcher (FIFO)", "#a9b8ff"), ("mpc", "Our method", "#57c2a0")]
+# The same four questions answered for each method: this is the whole difference between the two sides.
+RULES = {
+    "fifo": (("Starts from", "the next order in line"), ("Ranks by", "which robot is closest"),
+             ("Adjusts itself", "never"), ("Battery", "never runs out")),
+    "mpc": (("Starts from", "the robot that is free"), ("Ranks by", "value earned in imagined futures"),
+            ("Adjusts itself", "every 50 steps"), ("Battery", "drains, must charge")),
+}
+SAME = "Same for both: floor, orders, deadlines, spills, robots and pickers.  Different: only what is listed under each name."
 DECISIONS = ("pick", "charge", "tune")
 
 
@@ -39,6 +47,13 @@ class Side:
         tk.Label(head, text=title, bg=PANEL, fg=color, font=app.f_title).pack(side="left")
         self.score = tk.Label(head, text="", bg=PANEL, fg=INK, font=app.f_title)
         self.score.pack(side="right")
+        rules = tk.Frame(self.box, bg=PANEL)
+        rules.pack(fill="x", padx=12, pady=(0, 6))
+        rules.columnconfigure((1, 3), weight=1, uniform="rule")
+        for i, (k, v) in enumerate(RULES[arm]):
+            tk.Label(rules, text=k, bg=PANEL, fg=SOFT, font=app.f_text).grid(row=i // 2, column=i % 2 * 2, sticky="w")
+            tk.Label(rules, text=v, bg=PANEL, fg=color, font=app.f_bold).grid(
+                row=i // 2, column=i % 2 * 2 + 1, sticky="w", padx=(8, 12))
         body = tk.Frame(self.box, bg=PANEL)
         body.pack(fill="both", expand=True, padx=12, pady=(0, 10))
         self.cv = tk.Canvas(body, bg=AISLE, highlightthickness=0, width=300)
@@ -225,14 +240,14 @@ class Side:
                               tags="dyn")
         th = self.thought
         if th and th["kind"] == "pick" and self.app.t - self.said_at < 6:
-            (ax, ay), (bx, by) = f["pos"][th["robot"]], th["target"]
-            c.create_line((ax + .5) * s, (ay + .5) * s, (bx + .5) * s, (by + .5) * s, fill=self.color,
-                          width=3, arrow="last", tags="dyn")
-            for n, (x, y) in reversed(list(enumerate(th.get("shelves", [th["target"]]), 1))):
-                cell(x, y, 0, outline=self.color if n == 1 else INK, width=3 if n == 1 else 2)
-                if "shelves" in th:                            # the option number, on its shelf
-                    c.create_text((x + .5) * s, (y + .5) * s, text=str(n), fill="#111", tags="dyn",
-                                  font=("Segoe UI", -int(s * .62), "bold"))
+            links = list(enumerate(((f["pos"][r], spot) for r, spot in th["links"]), 1))
+            for n, ((ax, ay), (bx, by)) in reversed(links):    # the top three options, the choice on top
+                c.create_line((ax + .5) * s, (ay + .5) * s, (bx + .5) * s, (by + .5) * s, arrow="last",
+                              fill=self.color if n == 1 else INK, width=3 if n == 1 else 1, tags="dyn")
+                cell(bx, by, 0, outline=self.color if n == 1 else INK, width=3 if n == 1 else 1)
+            self.badges = links
+        else:
+            self.badges = []
         small = ("Segoe UI", -max(8, int(s * .5)), "bold")
         robots = {p for p, n in zip(f["pos"], self.layout["names"]) if n.startswith("Robot")}
         for i, (x, y) in enumerate(f["pos"]):
@@ -252,6 +267,11 @@ class Side:
                 c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=ROBOT, outline=BAD if low else "#222",
                               width=3 if low else 1, tags="dyn")
                 c.create_text(cx, cy, text=n, fill="#111", font=small, tags="dyn")
+        for n, ((ax, ay), (bx, by)) in reversed(self.badges):
+            cx, cy, r = ((ax + bx) / 2 + .5) * s, ((ay + by) / 2 + .5) * s, s * .4
+            c.create_rectangle(cx - r, cy - r, cx + r, cy + r, outline="#111", tags="dyn",
+                               fill=self.color if n == 1 else INK)
+            c.create_text(cx, cy, text=str(n), fill="#111", font=small, tags="dyn")
         if f["janitor"]:
             x, y, mopping = f["janitor"]
             if (x, y) in robots:
@@ -289,6 +309,8 @@ class App:
         self.status = tk.Label(root, bg=BG, fg=INK, font=self.f_bold, anchor="w")
         self.status.pack(side="bottom", fill="x", padx=14, pady=(2, 10))
         self._legend()
+        tk.Label(root, text=SAME, bg=BG, fg=INK, font=self.f_text, anchor="w").pack(
+            side="top", fill="x", padx=14, pady=(0, 6))
         mid.pack(fill="both", expand=True, padx=10)
         mid.columnconfigure((0, 1), weight=1, uniform="side")
         mid.rowconfigure(0, weight=1)

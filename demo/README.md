@@ -15,6 +15,17 @@ Go with option 1: tied on value, best deadline and worth
 Only the first robot's move is carried out. The other moves are what the planner imagines happening next, and
 it plans again whenever another robot is free.
 
+Both sides use the same floor, orders, deadlines, spills, robots and pickers, and the same display. They differ in:
+
+| | built-in dispatcher (FIFO) | our method |
+|---|---|---|
+| starts from | the next order in line | the robot that is free |
+| ranks by | which robot is closest | value earned in imagined futures |
+| adjusts itself | never | every 50 steps, and says why it changed a setting |
+| battery | never runs out (an advantage) | drains, so robots must charge |
+
+What each setting means is explained in the [sandbox](../sandbox/), under "How it works".
+
 **Windows, nothing to install:** download [`try_method.exe`](try_method.exe) and double-click it. It is
 unsigned, so Windows may show a SmartScreen warning; to avoid that, run the same program from source:
 

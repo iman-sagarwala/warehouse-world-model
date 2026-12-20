@@ -114,15 +114,48 @@ class Recorder:
                          if (x, y) not in {tuple(g) for g in env.goals}),
             names=[self.names[a.id] for a in env.agents]))
 
-    def tuned(self, t, cur, base, trials, best, best_value):
+    def tuned(self, t, cur, base, trials, best, parts):
         def change(s):
             for name, a, b in zip(SETTINGS, cur, s):
                 if a != b:
-                    return "%s %g to %g" % (name, round(a, 3), round(b, 3))
+                    return "%s %g \u2192 %g" % (name, round(a, 3), round(b, 3))
             return "no change"
         opts = [("keep settings", base, best == cur)] + [(change(s), v, s == best) for s, v in trials]
-        self.decide("tune", "Should I change my own settings?", opts, "earns %.1f",
-                    "value over the next 100 steps")
+        if best != cur and dict(trials)[best] - base < 1e-9:
+            why = ": a tie, ahead only by rounding"
+        elif best != cur:
+            why = " because " + self.reason(parts[cur], parts[best])
+        elif all(abs(v - base) < 1e-9 for _, v in trials):
+            why = ": no change made any difference"
+        else:
+            why = ": no change scored higher"
+        self.decide("tune", "Should I change my own settings?", opts, "scores %.1f",
+                    "on-time value over 100 steps, minus battery risk", why=why)
+
+    @staticmethod
+    def reason(old, new):
+        """Why one imagined future beat another: exactly the pieces of the score that differ."""
+        old, new = dict(old), dict(new)
+        risk = old.pop("battery penalty") - new.pop("battery penalty")
+        worth = sum(new.values()) - sum(old.values())
+        ids = sorted(set(old) | set(new))
+        gain = [i for i in ids if new.get(i, 0) > old.get(i, 0) + 1e-9]
+        lose = [i for i in ids if new.get(i, 0) < old.get(i, 0) - 1e-9]
+
+        def shelves(ids):
+            more = len(ids) - 3
+            return "shel%s %s%s" % ("f" if len(ids) == 1 else "ves", ", ".join(map(str, ids[:3])),
+                                    " and %d more" % more if more > 0 else "")
+        out = []
+        if gain:
+            out.append("%s would now be on time" % shelves(gain))
+        if lose:
+            out.append("%s would not" % shelves(lose) if gain else "%s would miss out" % shelves(lose))
+        if gain or lose:
+            out[-1] += " (%+.1f value)" % worth
+        if abs(risk) > 1e-9:
+            out.append("battery risk is %s (%+d)" % ("lower" if risk > 0 else "higher", risk))
+        return ", ".join(out)
 
     def step(self, t):
         env, ctrl = self.env, self.ctrl
@@ -217,8 +250,7 @@ class Recorder:
                     [("%s \u2192 %d" % (self.names[a.id], sid), n, a is agv) for a, n in dists],
                     "%d steps", "distance, shortest first", moving,
                     why=": tied for closest, first in the list" if tied else ": closest",
-                    robot=self.env.agents.index(agv), target=(m.location_x, m.location_y),
-                    spots=[self.env.agents.index(a) for a, _ in rank[:3]])
+                    links=[(self.env.agents.index(a), (m.location_x, m.location_y)) for a, _ in rank[:3]])
 
     def planner_choice(self, ctrl, agv, scored, futures, win):
         me, mine = self.names[agv.id], self.env.agents.index(agv)
@@ -240,9 +272,9 @@ class Recorder:
             options, tied, rank = [("%s \u2192 %d" % (me, win[1].id), 0, True)], False, [(win, 0, [])]
         self.decide("pick", "%s is free. Where should it go?" % me, options, "earns %.1f",
                     "value over the next %d steps" % span,
-                    self.moving(ctrl, agv), robot=mine, target=(win[1].x, win[1].y),
+                    self.moving(ctrl, agv),
                     why=": tied on value, best deadline and worth" if tied else ": earns the most",
-                    shelves=[(f[0][1].x, f[0][1].y) for f in rank[:3]])
+                    links=[(mine, (f[0][1].x, f[0][1].y)) for f in rank[:3]])
 
     def charge(self, ctrl, robot, target):
         who, lvl = self.names[robot.id], ctrl.battery.level.get(robot.id, 1.0)

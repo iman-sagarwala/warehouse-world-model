@@ -117,8 +117,9 @@ def _battery_risk(ctrl, env):
             risk += 1                     # deep in the reserve with a long walk home
     return risk
 
-def rollout_score(env, ctrl, setting, t0, horizon):
-    """Fork the world, apply the setting, roll forward, score the future."""
+def rollout_score(env, ctrl, setting, t0, horizon, parts=None):
+    """Fork the world, apply the setting, roll forward, score the future. `parts`, if given, is a dict
+    filled with what made up the score (for explaining it); it does not affect the score."""
     env2, ctrl2 = copy.deepcopy((env, ctrl))
     # HONEST FORKS (2026-08-23): a deepcopy carries the disturbance RNG state, so an imagined
     # rollout would replay the TRUE future spill spawns -- clairvoyance inside the imagination.
@@ -135,12 +136,17 @@ def rollout_score(env, ctrl, setting, t0, horizon):
         for o in getattr(env2, "fulfilled_this_step", []):
             if o.deadline is not None and t0 + h + 1 <= o.deadline:
                 onv += o.value
+                if parts is not None:
+                    parts[o.shelf.id] = parts.get(o.shelf.id, 0.0) + o.value
     dead = sum(1 for a in env2.agents
                if ctrl2.battery.level.get(a.id, 1.0) <= 0.02)
     newbreach = sum(1 for a in env2.agents
                     if ctrl2.battery.level.get(a.id, 1.0) < 0.10
                     and a.id not in breach0)
-    return onv - 100.0 * dead - 20.0 * newbreach - 50.0 * _battery_risk(ctrl2, env2)
+    penalty = 100.0 * dead + 20.0 * newbreach + 50.0 * _battery_risk(ctrl2, env2)
+    if parts is not None:
+        parts["battery penalty"] = penalty
+    return onv - penalty
 
 
 # TUNER v2 (USER 2026-08-16: champion decision weights "shouldn't be fixed constants -- it's like
