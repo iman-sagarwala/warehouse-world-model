@@ -30,14 +30,14 @@ advance — see [`docs/ABLATION.md`](docs/ABLATION.md).
 
 | | where | what it is |
 |---|---|---|
-| **Try it** | [`demo/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/demo) | `try_method.exe`: run one day under our method and the built-in dispatcher, see who earns more. No install (Windows) |
+| **Try it** | [`demo/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/demo) | `try_method.exe`: watch our method and the built-in dispatcher run the same day side by side, each explaining its decisions as it makes them. No install (Windows) |
 | **Sandbox** | [`sandbox/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/sandbox) | the interactive page: explore the floor, watch two controllers race, read every measured number |
 | **Source code** | [`wwm_sim/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/wwm_sim) | the simulator, and the planner that runs on it (`wwm_sim/planner/`) |
 
 After *Install*, from source:
 
 ```sh
-.venv/Scripts/python.exe demo/try_method.py      # one day, our method vs the built-in dispatcher
+.venv/Scripts/python.exe demo/try_method.py      # both methods side by side, explaining themselves
 .venv/Scripts/python.exe sandbox/server.py       # the sandbox at http://127.0.0.1:8734/
 ```
 

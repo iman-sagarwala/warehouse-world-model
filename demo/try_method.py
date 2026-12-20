@@ -1,8 +1,9 @@
 """Try the method: run one warehouse day under the built-in dispatcher and under ours, and compare.
 
-  python demo/try_method.py                         asks what to run
-  python demo/try_method.py --day 93 --floor spills --orders live
-  python demo/try_method.py --all-methods           also runs the two intermediate methods
+  python demo/try_method.py                         opens the window: both floors, live explanations
+  python demo/try_method.py --day 93 --floor janitor --orders live       the same, already set up
+  python demo/try_method.py --text --day 93         prints a results table instead
+  python demo/try_method.py --text --all-methods    also runs the two intermediate methods
 
 This calls the SAME function as the published benchmark (scripts/exp_m5_bench.py), so a day on the
 default warehouse can be checked against the published data, and the program does that for you.
@@ -17,7 +18,7 @@ import time
 
 FROZEN = getattr(sys, "frozen", False)                 # True inside the packaged .exe
 ROOT = sys._MEIPASS if FROZEN else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path[:0] = [ROOT, os.path.join(ROOT, "scripts")]
+sys.path[:0] = [ROOT, os.path.join(ROOT, "scripts"), os.path.join(ROOT, "demo")]
 
 DEFAULT_WAREHOUSE = "large-8-6"
 NAMES = {"fifo": "Built-in dispatcher (FIFO)", "rush": "Rush (value + urgency rule)",
@@ -44,26 +45,6 @@ def published(floor, regime):
     with open(os.path.join(ROOT, "results", FLOORS[floor][1]), newline="") as fh:
         return {(r["arm"], int(r["seed"])): float(r["onv"])
                 for r in csv.DictReader(fh) if r["regime"] == regime}
-
-
-def choose(title, options):
-    print("\n" + title)
-    keys = list(options)
-    for i, k in enumerate(keys, 1):
-        print("  %d. %-8s %s" % (i, k, options[k][0]))
-    while True:
-        s = input("Choose 1-%d [1]: " % len(keys)).strip() or "1"
-        if s.isdigit() and 1 <= int(s) <= len(keys):
-            return keys[int(s) - 1]
-
-
-def choose_day():
-    while True:
-        s = input("\nDay to run, 1-144 [random]: ").strip()
-        if not s:
-            return random.randint(1, 144)
-        if s.isdigit() and 1 <= int(s) <= 144:
-            return int(s)
 
 
 def compare(day, floor, orders, warehouse, arms):
@@ -102,22 +83,18 @@ def main():
     ap.add_argument("--orders", choices=ORDERS, default="wave")
     ap.add_argument("--warehouse", default=DEFAULT_WAREHOUSE, metavar="SIZE-ROBOTS-PICKERS",
                     help="default %s; e.g. large-12-8, extralarge-16-9" % DEFAULT_WAREHOUSE)
-    ap.add_argument("--all-methods", action="store_true", help="also run Rush and the untuned planner")
+    ap.add_argument("--text", action="store_true", help="print a results table instead of the window")
+    ap.add_argument("--all-methods", action="store_true",
+                    help="with --text: also run Rush and the untuned planner")
     args = ap.parse_args()
-    arms = ["fifo", "rush", "champ", "mpc"] if args.all_methods else ["fifo", "mpc"]
-    if len(sys.argv) > 1:
+    if args.text:
+        arms = ["fifo", "rush", "champ", "mpc"] if args.all_methods else ["fifo", "mpc"]
         day = args.day or random.randint(1, 144)
         return 0 if compare(day, args.floor, args.orders, args.warehouse, arms) else 1
-    print("Warehouse robot planner: our method against the simulator's built-in dispatcher")
-    try:
-        while True:
-            floor = choose("What is on the floor?", FLOORS)
-            orders = choose("How do orders arrive?", ORDERS)
-            compare(choose_day(), floor, orders, DEFAULT_WAREHOUSE, arms)
-            if input("\nRun another day? [y/N]: ").strip().lower() != "y":
-                return 0
-    except (EOFError, KeyboardInterrupt):
-        return 0
+    from window import open_window
+    open_window(FLOORS, ORDERS, published, warehouse=args.warehouse,
+                start=(args.day, args.floor, args.orders) if len(sys.argv) > 1 else None)
+    return 0
 
 
 if __name__ == "__main__":

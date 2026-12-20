@@ -109,7 +109,8 @@ FIELDS = ["arm", "regime", "seed", "onv", "delivered", "hit_rate", "tard_mean", 
           "energy_per_task", "stranded", "frozen", "collisions", "referee_saves"]
 
 
-def one(job):
+def one(job, watch=None):
+    """One day, one arm. `watch` (demo/recorder.py) only listens: None and a watcher give identical rows."""
     arm, regime, seed = job
     import numpy as np
     from record_race import build
@@ -172,21 +173,27 @@ def one(job):
     n_orders_done = 0
     hist = []                     # (pos, carrying) per agent, last 100 steps -> FROZEN audit
     collisions = 0                # same-type co-location, measured every step
+    if watch is not None:
+        watch.start(env, ctrl, arm)
     for t in range(STEPS):
         if stream:
             dm.step(env, t)
         if arm == "mpc" and t > 0 and t % 50 == 0:
             base = M.rollout_score(env, ctrl, cur, t, 100)
             best_s, best = base, cur
+            trials = []
             for mv in M.ucb_pick(stats):
                 s_ = M.apply_move(cur, mv)
                 if s_ == cur:
                     continue
                 sc = M.rollout_score(env, ctrl, s_, t, 100)
+                trials.append((s_, sc))
                 n_, mean = stats[mv]
                 stats[mv] = [n_ + 1, mean + (sc - base - mean) / (n_ + 1)]
                 if sc > best_s:
                     best_s, best = sc, s_
+            if watch is not None:
+                watch.tuned(t, cur, base, trials, best, best_s)
             if best != cur:
                 cur = best
                 M.apply_setting(ctrl, cur)
@@ -200,6 +207,8 @@ def one(job):
                 else:
                     lateness.append(late)
         delivered += len(getattr(env, "deliveries_this_step", []))
+        if watch is not None:
+            watch.step(t)
         _occ = set()
         for _a in env.agents:     # an AGV and a picker sharing a cell is the rendezvous, and legal
             _k = ((_a.x, _a.y), _a.type)
