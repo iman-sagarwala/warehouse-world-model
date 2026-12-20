@@ -30,7 +30,7 @@ advance — see [`docs/ABLATION.md`](docs/ABLATION.md).
 
 | | where | what it is |
 |---|---|---|
-| **Try it** | [`demo/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/demo) | `try_method.exe`: watch our method and the built-in dispatcher run the same day side by side, each explaining its decisions as it makes them. No install (Windows) |
+| **Try it** | [`demo/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/demo) | `try_method.exe`: watch our method and the built-in dispatcher run the same day side by side, each listing and ranking its options as it decides. No install (Windows) |
 | **Sandbox** | [`sandbox/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/sandbox) | the interactive page: explore the floor, watch two controllers race, read every measured number |
 | **Source code** | [`wwm_sim/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/wwm_sim) | the simulator, and the planner that runs on it (`wwm_sim/planner/`) |
 

@@ -1,4 +1,4 @@
-"""The demo window: both warehouses side by side, each method explaining itself as it decides."""
+"""The demo window: both warehouses side by side, each method listing its options as it decides."""
 import multiprocessing as mp
 import queue
 import random
@@ -51,7 +51,7 @@ class Side:
                             height=5, padx=10, pady=8, highlightthickness=0, cursor="arrow", spacing2=2)
         self.feed.pack(side="top", fill="both", expand=True)
         for tag, fg in dict(when=SOFT, pick=color, charge="#e6c34a", tune="#c9a4e8", note=SPILL, good=GOOD,
-                            bad=BAD, plain=INK, old=SOFT).items():
+                            bad=BAD, plain=INK, old=SOFT, win=color).items():
             self.feed.tag_configure(tag, foreground=fg)
         for tag in ("pick", "charge", "tune", "note"):
             self.feed.tag_configure(tag, font=app.f_bold)
@@ -108,9 +108,16 @@ class Side:
         if th["head"]:
             self.put(th["head"] + "\n", th["kind"])
         tag = th["kind"] if th["kind"] in ("good", "bad") else "plain"
-        self.typing = [(w + " ", tag) for w in th["text"].split(" ")]
+        self.typing = []
+        lines = list(th.get("lines") or [(th["text"], tag)])
+        if th.get("bars"):                                     # the choice waits for the ranking
+            line, tag = lines.pop()
+            self.verdict = ("\n" + line, tag)
+        for i, (line, tag) in enumerate(lines):
+            words = line.split(" ")
+            self.typing += [((("\n" if i else "") if k == 0 else " ") + w, tag) for k, w in enumerate(words)]
         if th["kind"] in DECISIONS:
-            self.thought = th
+            self.thought, self.sorted = th, 0.0 if th["bars"] else 1.0
             self.draw_bars()
         if not live:
             self.flush()
@@ -128,28 +135,49 @@ class Side:
 
     def flush(self):
         self.type_some(len(self.typing))
+        self.rank_some(1)
+
+    def rank_some(self, dt):
+        """After the options are written out, score them one at a time, then announce the choice."""
+        if self.thought and self.thought["bars"] and not self.typing and self.sorted < 1:
+            self.sorted = min(1.0, self.sorted + dt)
+            self.draw_bars()
+            if self.sorted >= 1:
+                self.put(*self.verdict)
+
+    sorted, verdict = 1.0, ("", "win")
 
     def draw_bars(self):
+        """A leaderboard: each option is scored in the order it was tried and slides into its place."""
         c, th = self.bars, self.thought
         c.delete("all")
-        if not th or not th.get("options"):
+        if not th or not th["bars"]:
             return
-        h, w = self.app.line, max(c.winfo_width(), 200)
-        c.create_text(0, 2, text=th["title"], anchor="nw", fill=SOFT, font=self.app.f_small)
-        opts = th["options"][:6]
-        x0 = min(w * 0.68, 10 + max(self.app.f_small_obj.measure(o[0]) for o in opts))
-        room = w - x0 - self.app.f_small_obj.measure("0000.0 steps") - 8
-        top = max(max(o[1] for o in opts), 1e-9)
-        for i, (name, v, chosen) in enumerate(opts):
-            y = h * (i + 1.5)
-            fill = self.color if chosen else LINE
-            c.create_text(0, y, text=name, anchor="w", width=0, fill=INK if chosen else SOFT,
-                          font=self.app.f_small)
-            c.create_rectangle(x0, y - h * .3, x0 + max(2, room * max(v, 0) / top), y + h * .3,
-                               fill=fill, width=0)
-            c.create_text(x0 + max(2, room * max(v, 0) / top) + 6, y, anchor="w", font=self.app.f_small,
-                          fill=INK if chosen else SOFT,
-                          text=("%d %s%s" % (v, th["unit"], "" if v == 1 else "s")) if th["unit"] else "%.1f" % v)
+        h, w, font, bars = self.app.line, max(c.winfo_width(), 200), self.app.f_small, th["bars"]
+        size = self.app.f_small_obj.measure
+        done = self.sorted >= 1
+        at = min(self.sorted * (len(bars) + 1), len(bars) - 1e-6)  # the last share holds the full ranking
+        new, part = int(at), min(1.0, (at - int(at)) * 2)
+        seen = bars[:new + 1]
+        c.create_text(0, 2, anchor="nw", fill=SOFT, font=font, text="%s by %s" % (
+            "Ranked" if done else "Scoring %d of %d" % (new + 1, len(bars)), th["title"]))
+        x0 = min(w * 0.68, size("6.  ") + 10 + max(size(b[0]) for b in bars))
+        room = w - x0 - size("earns 0000.0") - 10
+        top = max(max(b[1] for b in bars), 1e-9)
+        for i, (name, v, place) in enumerate(seen):
+            rank = sum(b[2] < place for b in seen)
+            before = min(6, new) if i == new else rank - (bars[new][2] < place)
+            pos = before + (rank - before) * part
+            if pos > 5.5:
+                continue
+            y, lead = h * (pos + 1.5), rank == 0
+            ink = INK if lead or (i == new and not done) else SOFT
+            long = max(2, room * max(v, 0) / top)
+            c.create_text(0, y, text="%d." % (rank + 1), anchor="w", fill=ink, font=font)
+            c.create_text(size("6.  "), y, text=name, anchor="w", fill=ink, font=font)
+            c.create_rectangle(x0, y - h * .3, x0 + long, y + h * .3, width=0,
+                               fill=self.color if lead else SOFT if i == new and not done else LINE)
+            c.create_text(x0 + long + 6, y, anchor="w", font=font, fill=ink, text=th["unit"] % v)
 
     # ---- the floor ----------------------------------------------------------------------------
     def resize(self):
@@ -197,12 +225,14 @@ class Side:
                               tags="dyn")
         th = self.thought
         if th and th["kind"] == "pick" and self.app.t - self.said_at < 6:
-            for x, y in th["others"]:
-                cell(x, y, .02, outline=SOFT, width=2)
             (ax, ay), (bx, by) = f["pos"][th["robot"]], th["target"]
-            cell(bx, by, 0, outline=self.color, width=3)
             c.create_line((ax + .5) * s, (ay + .5) * s, (bx + .5) * s, (by + .5) * s, fill=self.color,
                           width=3, arrow="last", tags="dyn")
+            for n, (x, y) in reversed(list(enumerate(th.get("shelves", [th["target"]]), 1))):
+                cell(x, y, 0, outline=self.color if n == 1 else INK, width=3 if n == 1 else 2)
+                if "shelves" in th:                            # the option number, on its shelf
+                    c.create_text((x + .5) * s, (y + .5) * s, text=str(n), fill="#111", tags="dyn",
+                                  font=("Segoe UI", -int(s * .62), "bold"))
         small = ("Segoe UI", -max(8, int(s * .5)), "bold")
         robots = {p for p, n in zip(f["pos"], self.layout["names"]) if n.startswith("Robot")}
         for i, (x, y) in enumerate(f["pos"]):
@@ -436,16 +466,19 @@ class App:
             v = self.speed.get()
             rate = 1.5 * 20 ** v                              # steps per second: 1.5 to 30
             hold = 0 if v > .97 else 8.0 * .12 ** v           # seconds to read a decision: 8 to 1
-            writing = False
+            writing = ranking = False
             for s in self.sides:
                 if s.typing:
                     writing = True
                     s.credit = getattr(s, "credit", 0) + dt * 60 / max(hold * .65, .3)
                     s.type_some(int(s.credit))
                     s.credit -= int(s.credit)
+                elif s.thought and s.thought["bars"] and s.sorted < 1:
+                    ranking = True
+                    s.rank_some(dt / max(hold * .6, .05))
             if self.running and self.playing:
                 self.wait -= dt
-                if self.wait <= 0 and not (writing and hold):
+                if self.wait <= 0 and not ((writing or ranking) and hold):
                     got = self.advance()
                     self.wait = {"beat": hold, "step": 1 / rate}.get(got, .1)
                     if got is None and self.t >= 0 and self.t + 1 < 500:

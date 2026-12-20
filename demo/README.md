@@ -1,8 +1,19 @@
 # Try the method
 
 A window with two copies of the same warehouse day: the simulator's built-in dispatcher (FIFO) on the left,
-our method on the right. As each one decides, it explains itself in a running commentary, and the options it
-compared are charted underneath.
+our method on the right. At every decision each method lists its options (which robot goes to which shelf, and
+which robots are already moving), scores them one at a time on a leaderboard, and names the one it picks:
+
+```text
+Robot 5 is free. Where should it go?
+Already moving: Robot 1 delivering, Robots 2 8 charging, Robots 3 4 returning a shelf
+Option 1: Robot 5 → 133, Robot 1 → 123. Earns 78.9
+Option 2: Robot 5 → 123, Robot 1 → 133. Earns 78.9
+Go with option 1: tied on value, best deadline and worth
+```
+
+Only the first robot's move is carried out. The other moves are what the planner imagines happening next, and
+it plans again whenever another robot is free.
 
 **Windows, nothing to install:** download [`try_method.exe`](try_method.exe) and double-click it. It is
 unsigned, so Windows may show a SmartScreen warning; to avoid that, run the same program from source:
@@ -24,8 +35,8 @@ choice at a time; **Speed** runs from slow enough to read to a whole day in unde
 | `--warehouse` | `large-8-6` by default; also e.g. `large-12-8`, `extralarge-16-9` |
 | `--text` | print a table (from source only); add `--all-methods` for Rush and the untuned planner |
 
-**Where the explanations come from.** `recorder.py` listens to the run and fills in sentence templates with
-the numbers the method used at that moment: path lengths, the value earned in each imagined future, battery
+**Where the explanations come from.** `recorder.py` listens to the run and fills in short templates with
+what the method used at that moment: path lengths, the robot moves and value in each imagined future, battery
 levels. No language model writes them, and listening does not change the result.
 
 It runs the same code as the published benchmark (`scripts/exp_m5_bench.py`), so a day
