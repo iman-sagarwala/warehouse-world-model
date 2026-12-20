@@ -86,8 +86,8 @@ def fig_benchmark():
             if want <= set(raw) and min(len(v) for v in raw.values()) >= 144:
                 return p_
         raise IOError(names[0])
-    clean, _ = bench_means(pick("m5_bench_current.csv", "m5_bench.csv"))
-    dist, _ = bench_means(pick("m5_bench_disturb_current.csv", "m5_bench_disturb.csv"))
+    clean, _ = bench_means(pick("m5_bench.csv"))
+    dist, _ = bench_means(pick("m5_bench_disturb.csv"))
     arms = [("fifo", "FIFO (built-in)", C1), ("rush", "Rush", C2),
             ("champ", "champion", C3), ("mpc", "champion + tuner", C4)]
 
@@ -1249,8 +1249,8 @@ def fig_tablebench():
                 return p_
         raise IOError(names[0])
 
-    clean, _ = bench_means(pick("m5_bench_current.csv", "m5_bench.csv"))
-    dist, _ = bench_means(pick("m5_bench_disturb_current.csv", "m5_bench_disturb.csv"))
+    clean, _ = bench_means(pick("m5_bench.csv"))
+    dist, _ = bench_means(pick("m5_bench_disturb.csv"))
 
     CONDS = [("Clean, wave days", clean, "wave"), ("Clean, live-stream days", clean, "stream"),
              ("Disturbed, wave days", dist, "wave"),

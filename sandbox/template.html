@@ -131,7 +131,7 @@ button.term:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <h1>wwm_sim Sandbox</h1>
   <p>Slide the fleet and floor. The layout, charging bays, and the constants the robots
   learned for that world update live — data straight from the MPC campaign.
-  <span class="mono" style="opacity:.55;font-size:.72rem">build r49</span></p>
+  <span class="mono" style="opacity:.55;font-size:.72rem">build r50</span></p>
   <p id="errLine" class="mono" style="color:var(--bad);display:none"></p>
 </header>
 <nav class="tabs">
@@ -212,6 +212,16 @@ value-and-urgency rule without imagination. Note both baselines run with <em>fre
 <tr><td>FIFO (built-in), live-stream days</td><td class="mono">338.9</td><td class="mono">&mdash;</td></tr>
 <tr><td><b>shipped fleet</b>, live-stream days</td><td class="mono"><b>560.7</b></td><td class="mono"><b>+65.4%</b></td></tr>
 </table>
+<table>
+<tr><th>spills again, but a human janitor comes to mop them</th><th>value</th><th>vs the built-in dispatcher</th></tr>
+<tr><td>FIFO (built-in), wave days</td><td class="mono">628.8</td><td class="mono">&mdash;</td></tr>
+<tr><td><b>shipped fleet</b>, wave days</td><td class="mono"><b>775.9</b></td><td class="mono"><b>+23.4%</b></td></tr>
+<tr><td>FIFO (built-in), live-stream days</td><td class="mono">388.4</td><td class="mono">&mdash;</td></tr>
+<tr><td><b>shipped fleet</b>, live-stream days</td><td class="mono"><b>581.5</b></td><td class="mono"><b>+49.7%</b></td></tr>
+</table>
+<p class="note">With the janitor, a spill stays until a robot sees it and the janitor walks over and
+mops it. Every method earns more than when spills sit on a timer, and the built-in dispatcher gains the
+most, so the gap narrows. Averaged over all six conditions the shipped fleet earns <b>+36.3%</b>.</p>
 <p class="note">The gap <em>grows</em> when the floor gets hazardous (from +21%/+47% on clean
 floors), because the baselines have no memory of spills and no way to recover from wedged robots.
 The original goal for this test was &ldquo;beat the built-in dispatcher by 10% under
@@ -477,6 +487,8 @@ value per 500-step day.</p>
 <tr><td>live-stream, clean floor</td><td class="mono">408.0</td><td class="mono">542.4</td><td class="mono"><b>602.0</b></td><td class="mono">607.2</td></tr>
 <tr><td>wave days, with spills</td><td class="mono">580.6</td><td class="mono">659.7</td><td class="mono"><b>764.0</b></td><td class="mono">764.1</td></tr>
 <tr><td>live-stream, with spills</td><td class="mono">338.9</td><td class="mono">467.4</td><td class="mono"><b>543.5</b></td><td class="mono">560.7</td></tr>
+<tr><td>wave days, spills + janitor</td><td class="mono">628.8</td><td class="mono">679.8</td><td class="mono"><b>770.6</b></td><td class="mono">775.9</td></tr>
+<tr><td>live-stream, spills + janitor</td><td class="mono">388.4</td><td class="mono">499.8</td><td class="mono"><b>577.4</b></td><td class="mono">581.5</td></tr>
 </table>
 <p class="note">The shipped fleet (rules + self-tuner) over the built-in dispatcher: <b>+21.7%</b>
 and <b>+48.8%</b> on clean floors (t = 9.3, 12.2); <b>+31.6%</b> and <b>+65.4%</b> with spills

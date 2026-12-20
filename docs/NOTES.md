@@ -8217,3 +8217,16 @@ Fixed while building: make_instance drew headings from the instance rng (perturb
 headings now come from a separate stream. And the `c == pos[i]` test had been placed before the
 `c in reserved` test in pibt decide(), which made a blocker abandon its remaining options and
 report failure -- defeating inheritance. Caught by the turn-free regression.
+
+## 2026-11-26 / 12-19 -- janitor benchmark, and the published CSVs were the stale ones
+
+JANITOR=1 added to exp_m5_bench.py (with DISTURB=1): spills persist until the sighting-summoned human
+janitor mops them. 1,152 runs, results/m5_bench_disturb_janitor.csv. Shipped (mpc) vs fifo:
+  wave   628.8 -> 775.9  +23.4% (t=9.7, 124/144)   stream 388.4 -> 581.5  +49.7% (t=12.1, 132/144)
+Pooled over clean / timed spills / janitor x wave / stream: 498.0 -> 678.7, +36.3%, 763/864 days.
+
+DATA FIX: the committed results/m5_bench.csv and m5_bench_disturb.csv were the 2026-08-24 tables, from
+before the Aug-25 simulator change; the published numbers come from the 2026-09-06 re-measurement, which
+sat uncommitted as *_current.csv. Anyone recomputing from the repo got +51.5% / +62.6% on stream instead
+of the published +48.8% / +65.4%. The re-measured tables now have the canonical names (old ones archived
+in results/retired/pre_2026-08-25/). Check: 48 stream runs on today's code match them exactly, 48/48.

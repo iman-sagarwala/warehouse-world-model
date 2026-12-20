@@ -22,14 +22,15 @@ by date and the `results/*.csv` files named per row.
 | **Battery management** (funnel filter, charge-to-need, concurrency cap, emergency drop, picker enforcement) | value-neutral (784.5 vs 784.0 free-energy) and **0 stranded / 0 frozen in 144 audited days** | M3; judged on the hard constraint, not the 3% bar |
 | **Dedicated charger bays** (shelf-free, fleet-independent) | enabling infrastructure; no standalone value claim | M3 + user realism rules |
 | **Janitor** (earned amnesty: cleanup summoned by sightings) | changes the regime — honest sensing rises to ~100% of oracle value | 2026-08-21 |
-| **MPC self-tuner** | **~+1%/day** pooled (z = +11.2, 46 configs); +0.5% wave clean (t = +2.41); **+3.2% live-stream under disturbances (t = +3.62)** — its largest edge; 0.0% wave under disturbances | campaign + `m5_bench_current.csv` |
+| **MPC self-tuner** | **~+1%/day** pooled (z = +11.2, 46 configs); +0.5% wave clean (t = +2.41); **+3.2% live-stream under disturbances (t = +3.62)** — its largest edge; 0.0% wave under disturbances | campaign + `m5_bench.csv` |
 | **Deadlock/flow flags** (`free_pod_return`, `picker_swap`, `station_headway`, `clash_sim`, …) | `free_pod_return` eliminated 100% of permanent deadlock on dense maps | standing env config |
 | **Threshold oscillation** — θ alternates ±0.10 every 25 steps, no forecast | **+91.2 with the tuner on stress days** (t = +3.81; +63.2 alone, matching the entire tuner at identical mean θ) but **−3.7 on ordinary days** (t = −0.49) | `exp_theta_oscillation.py`; **gated, never a default** — belongs in the tuner's move set, adopted only where it pays |
 
 **Stack total vs the simulator's own dispatcher**, quoted for the SHIPPED system (rules + tuner,
 `m3mpc`): **+21.7% (wave) / +48.8% (stream)** on clean floors; **+31.6% / +65.4% under
 disturbances** (t = 9.3-13.0), while paying an energy cost the baselines skip. With the tuner
-ablated: +21.1 / +47.5 / +31.6 / +60.4. *(All re-measured 2026-09-06 on current code.)*
+ablated: +21.1 / +47.5 / +31.6 / +60.4. *(All re-measured 2026-09-06 on current code.)* With spills
+mopped by the janitor instead of a timer: **+23.4% / +49.7%** (`m5_bench_disturb_janitor.csv`).
 
 ---
 

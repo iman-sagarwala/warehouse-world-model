@@ -12,7 +12,11 @@ the self-tuner:
 | | wave days | live-stream days |
 |---|---|---|
 | clean floor | **+21.7%** (t = 9.3) | **+48.8%** (t = 12.2) |
-| with disturbances | **+31.6%** (t = 10.9) | **+65.4%** (t = 13.0) |
+| spills that clear on a timer | **+31.6%** (t = 10.9) | **+65.4%** (t = 13.0) |
+| spills mopped by a simulated human janitor | **+23.4%** (t = 9.7) | **+49.7%** (t = 12.1) |
+
+Pooled over all six cells the margin is **+36.3%** (498.0 → 678.7 on-time value per day, ahead on 763 of
+864 paired days).
 
 …while paying an energy cost the baselines skip, at **zero** strandings across 2,300+ runs and
 **zero** measured collisions (vertex and swap) over ~96,000 robot-steps per controller.
@@ -22,21 +26,20 @@ discipline: hand a candidate predictor the true future *before* building it. Six
 null or negative. **Ten mechanisms shipped; twenty-two were measured and cut** against a bar fixed in
 advance — see [`docs/ABLATION.md`](docs/ABLATION.md).
 
-## Two links
+## Start here
 
 | | where | what it is |
 |---|---|---|
-| **Source code** | [`wwm_sim/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/wwm_sim) | the simulator (`wwm_sim/*.py`) and the planner that runs on it (`wwm_sim/planner/`) — everything reusable lives here |
-| **Sandbox** | [`sandbox/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/sandbox) | the one interactive page: explore the floor, race two controllers live, read every measured number |
+| **Try it** | [`demo/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/demo) | `try_method.exe`: run one day under our method and the built-in dispatcher, see who earns more. No install (Windows) |
+| **Sandbox** | [`sandbox/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/sandbox) | the interactive page: explore the floor, watch two controllers race, read every measured number |
+| **Source code** | [`wwm_sim/`](https://github.com/iman-sagarwala/warehouse-world-model/tree/main/wwm_sim) | the simulator, and the planner that runs on it (`wwm_sim/planner/`) |
 
-Test both in under a minute after *Install*:
+After *Install*, from source:
 
 ```sh
-.venv/Scripts/python.exe scripts/run_tarware.py --episodes 1      # the simulator, one day, headless
-.venv/Scripts/python.exe sandbox/server.py                         # the sandbox at http://127.0.0.1:8734/
+.venv/Scripts/python.exe demo/try_method.py      # one day, our method vs the built-in dispatcher
+.venv/Scripts/python.exe sandbox/server.py       # the sandbox at http://127.0.0.1:8734/
 ```
-
-(On Windows you can also double-click `sandbox/launch.bat`.)
 
 Also: the paper draft [`docs/PAPER_DRAFT.md`](docs/PAPER_DRAFT.md), and the running log
 [`docs/NOTES.md`](docs/NOTES.md) — every experiment, including the ones that failed.
@@ -45,15 +48,20 @@ Also: the paper draft [`docs/PAPER_DRAFT.md`](docs/PAPER_DRAFT.md), and the runn
 
 ## Install
 
+Needed only to run from source. Developed on Python 3.9, Windows; pyastar2d needs a C++ compiler.
+
 ```sh
 python -m venv .venv
-.venv/Scripts/python.exe -m pip install -e ./task-assignment-robotic-warehouse --no-deps  # TA-RWARE baseline
-.venv/Scripts/python.exe -m pip install -e ./pyastar2d_TARWARE                            # inner-loop A*
-.venv/Scripts/python.exe -m pip install -e . --no-deps                                    # wwm_sim (ours)
+git clone https://github.com/raulsteleac/pyastar2d_TARWARE.git
+git -C pyastar2d_TARWARE checkout ff9257d
+git -C pyastar2d_TARWARE apply ../third_party/pyastar2d-local.patch
+.venv/Scripts/python.exe -m pip install -e ./pyastar2d_TARWARE     # inner-loop A*
+.venv/Scripts/python.exe -m pip install -e .                       # wwm_sim (ours) and its dependencies
 ```
 
-Requires numpy, gymnasium, networkx, matplotlib, pyglet; lightgbm / pandas / scikit-learn for the
-(cut) learned heads, and torch only for the MARL baseline in `scripts/marl_dispatch.py`.
+That is enough for the demo, the sandbox and the benchmark. The experiments that use the original
+TA-RWARE also need it restored (see [`third_party/README.md`](third_party/README.md)); figures need
+matplotlib, the cut learned heads lightgbm / pandas / scikit-learn, and `scripts/marl_dispatch.py` torch.
 
 ## Two simulators
 
@@ -74,8 +82,10 @@ cited.
 ## Reproducing the results
 
 ```sh
-# head-to-head vs TA-RWARE's dispatcher (1,152 runs; add DISTURB=1 for the hazardous floor)
-.venv/Scripts/python.exe scripts/exp_m5_bench.py
+# head-to-head vs TA-RWARE's dispatcher (1,152 runs, hours). Finished runs are read from the OUT file, so
+# give a new one to re-measure. DISTURB=1 adds spills; DISTURB=1 JANITOR=1 adds the human cleaner too.
+# The published tables are results/m5_bench.csv, m5_bench_disturb.csv and m5_bench_disturb_janitor.csv.
+OUT=results/my_bench.csv .venv/Scripts/python.exe scripts/exp_m5_bench.py
 
 # the belief map graded as a probabilistic forecaster (Brier / PR / reliability / latency)
 .venv/Scripts/python.exe scripts/exp_m5_brier.py
@@ -112,8 +122,10 @@ Everything for the sandbox is in [`sandbox/`](sandbox/) — see [`sandbox/README
 |---|---|
 | `wwm_sim/` | **source**: our simulator — warehouse, battery, deadlines, values, demand, disturbances, rumour map |
 | `wwm_sim/planner/` | **source**: the controllers (`congestion_policies.py`, incl. the champion stack), the dispatch funnel (`sim_priority.py`), the FIFO baseline wrapper (`sim_dashboard.py`), the self-tuner (`m3_mpc.py`, `m3_battery.py`) and the race recorder (`record_race.py`) |
+| `demo/` | **try it**: one day, our method vs the built-in dispatcher, as an `.exe` or from source |
 | `sandbox/` | **the sandbox**: `template.html` + `sim_data.json` → one page; `server.py` serves it and runs races |
-| `scripts/exp_*.py` | one experiment each; the evidence behind every number in the paper. `scripts/<planner module>.py` are one-line aliases kept so every experiment runs unchanged |
+| `scripts/` | the experiments behind every number in the paper, indexed in [`scripts/README.md`](scripts/README.md) |
+| `results/` | the published benchmark tables and figures |
 | `scripts/make_paper_figures.py` | regenerates the paper's figure set from current data |
 | `docs/PAPER_DRAFT.md` | the paper |
 | `docs/ABLATION.md` | the pre-registered keep/cut ledger |

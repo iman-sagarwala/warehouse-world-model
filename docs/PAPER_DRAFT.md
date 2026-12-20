@@ -938,7 +938,11 @@ for — widens every margin: 764.1 versus 580.6 (FIFO) and 659.7 (Rush) on wave 
 338.9 and 467.4 on stream, i.e. **+31.6% and +65.4% over the simulator's own dispatcher**
 (t = 10.85 and 13.02), with better deadline hit rates and lower tardiness at both the mean and the
 95th percentile. The live-stream margin under hazards is the system's best number anywhere, and it
-is precisely the cell where the tuner contributes most (+17.1, t = +3.62). The belief map and the repair layer are worth *more* precisely when the floor is
+is precisely the cell where the tuner contributes most (+17.1, t = +3.62). Replacing the spills'
+timed expiry with the sighting-summoned janitor (§5's earned amnesty; `JANITOR=1`, another 1,152 runs,
+2026-11-26) narrows the margin but does not remove it: 775.9 versus 628.8 on wave days and 581.5 versus
+388.4 on stream, i.e. **+23.4%** and **+49.7%** (t = 9.7 and 12.1). Pooled over all six cells the shipped
+system earns **+36.3%** (498.0 → 678.7, 864 paired days). The belief map and the repair layer are worth *more* precisely when the floor is
 hazardous, which is the strongest available evidence that the decision layer's advantage is not
 an artifact of a clean world. Two auxiliary results complete the suite. Collisions, measured
 rather than assumed (the first pass silently read a nonexistent counter), are zero of both vertex
@@ -1588,7 +1592,7 @@ boundary (+29.98, t = +2.22).
 - **The headline benchmark table was re-measured, and the process failure behind it is worth
   reporting.** `results/m5_bench.csv` was produced on 2026-08-24; `wwm_sim/warehouse.py` changed on
   2026-08-25, and the table was never re-run. A full 1,152-run re-measurement on current code
-  (`results/m5_bench_current.csv`, 2026-09-06) resolves it: **wave is bit-identical** (643.5 / 684.8 /
+  (now `results/m5_bench.csv`, 2026-09-06) resolves it: **wave is bit-identical** (643.5 / 684.8 /
   779.3 / 782.9), while every live-stream value rose by 40–55 points — FIFO 368.0 → 408.0, champion
   547.8 → 602.0 — so the live-stream margin moves **+48.9% → +47.5%** (t = 12.4) and the tuner's
   live-stream edge falls from +1.7% (t = 1.90) to +0.9% (t = 1.08), i.e. below the bar. *(Those two
