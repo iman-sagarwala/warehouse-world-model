@@ -20,7 +20,7 @@ RULES = {
     "mpc": (("Starts from", "the robot that is free"), ("Ranks by", "value earned in imagined futures"),
             ("Adjusts itself", "every 50 steps"), ("Battery", "drains, must charge")),
 }
-SAME = "Same for both: floor, orders, deadlines, spills, robots and pickers.  Different: only what is listed under each name."
+SAME = "Same for both: floor, orders, deadlines, spills, robots and pickers.  Different: how each one decides, summed up under its name."
 DECISIONS = ("pick", "charge", "tune")
 
 

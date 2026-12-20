@@ -15,7 +15,7 @@ Go with option 1: tied on value, best deadline and worth
 Only the first robot's move is carried out. The other moves are what the planner imagines happening next, and
 it plans again whenever another robot is free.
 
-Both sides use the same floor, orders, deadlines, spills, robots and pickers, and the same display. They differ in:
+Both sides use the same floor, orders, deadlines, spills, robots and pickers, and the same display. The main differences:
 
 | | built-in dispatcher (FIFO) | our method |
 |---|---|---|
@@ -23,6 +23,8 @@ Both sides use the same floor, orders, deadlines, spills, robots and pickers, an
 | ranks by | which robot is closest | value earned in imagined futures |
 | adjusts itself | never | every 50 steps, and says why it changed a setting |
 | battery | never runs out (an advantage) | drains, so robots must charge |
+
+Our method also sends pickers where they help most, while the built-in one gives each picker a fixed zone.
 
 What each setting means is explained in the [sandbox](../sandbox/), under "How it works".
 
